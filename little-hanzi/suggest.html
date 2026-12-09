@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suggest a Word – Little Hanzi</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+form{margin-top:24px}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend,label.field{display:block;font-weight:600;margin-bottom:8px}
+.choices label{display:inline-flex;align-items:center;gap:6px;margin-right:20px;font-weight:400}
+textarea,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:140px;resize:vertical}
+button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:10px 22px;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.hp{position:absolute;left:-9999px}
+#done{display:none}
+.count{text-align:right}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="../">ZISEONG</a>
+<nav><a href="../">Home</a><a href="./">Little Hanzi</a><a href="privacy.html">Privacy</a></nav></div></header>
+<main><div class="wrap">
+<h1>Suggest a word</h1>
+<p class="lead">Is there a word you'd like your child to learn in Little Hanzi? Or something we could do better? Tell us here.</p>
+
+<form id="fb" novalidate>
+  <fieldset class="choices">
+    <legend>What would you like to send?</legend>
+    <label><input type="radio" name="type" value="Suggest a word" checked> Suggest a word</label>
+    <label><input type="radio" name="type" value="Other feedback"> Other feedback</label>
+  </fieldset>
+
+  <label class="field" for="message" id="msgLabel">Word(s) to add</label>
+  <textarea id="message" maxlength="2000" required placeholder="e.g. 恐龍 (dinosaur), 雪人 (snowman)"></textarea>
+  <p class="small count"><span id="n">0</span> / 2000</p>
+
+  <label class="field" for="language">Spoken language</label>
+  <select id="language">
+    <option value="">Either / not sure</option>
+    <option>Cantonese</option>
+    <option>Mandarin</option>
+  </select>
+
+  <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+  <p class="small">Please don't include personal information such as names, email addresses, or phone numbers. Submissions are anonymous. See our <a href="privacy.html">privacy policy</a>.</p>
+  <button type="submit" id="send">Send</button>
+  <p class="small" id="err" style="color:#c0392b"></p>
+</form>
+
+<div id="done" class="card">
+  <h2 style="margin-top:0">Thank you!</h2>
+  <p>We read every suggestion. Popular words may show up in a future update.</p>
+  <p><a href="suggest.html">Send another</a> &middot; <a href="./">Back to Little Hanzi</a></p>
+</div>
+</div></main>
+<footer><div class="wrap">&copy; 2026 ZISEONG LLC &middot; <a href="mailto:support@ziseong.com">support@ziseong.com</a></div></footer>
+
+<script>
+const FORM = "https://docs.google.com/forms/d/e/1FAIpQLSezNnTXv-a6TbMmyQRqhW38_BotY-Pmte5KgKNBOWH-W92VnQ/formResponse";
+const F = {type: "entry.2062067399", message: "entry.2068914830", language: "entry.65627196", app: "entry.2035458879"};
+const form = document.getElementById("fb"), msg = document.getElementById("message");
+const label = document.getElementById("msgLabel"), err = document.getElementById("err"), btn = document.getElementById("send");
+
+form.querySelectorAll('input[name="type"]').forEach(r => r.addEventListener("change", () => {
+  const word = r.value === "Suggest a word" && r.checked;
+  if (!r.checked) return;
+  label.textContent = word ? "Word(s) to add" : "Your feedback";
+  msg.placeholder = word ? "e.g. 恐龍 (dinosaur), 雪人 (snowman)" : "Tell us what you think";
+}));
+msg.addEventListener("input", () => document.getElementById("n").textContent = msg.value.length);
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  err.textContent = "";
+  const text = msg.value.trim();
+  if (!text) { err.textContent = "Please write something first."; msg.focus(); return; }
+  if (document.getElementById("website").value) return;  // bot
+  const last = +localStorage.getItem("lh_fb_last") || 0;
+  if (Date.now() - last < 20000) { err.textContent = "Thanks! Please wait a few seconds before sending again."; return; }
+  const body = new URLSearchParams();
+  body.append(F.type, form.querySelector('input[name="type"]:checked').value);
+  body.append(F.message, text.slice(0, 2000));
+  body.append(F.language, document.getElementById("language").value || "either");
+  body.append(F.app, "website");
+  btn.disabled = true; btn.textContent = "Sending…";
+  try {
+    await fetch(FORM, {method: "POST", mode: "no-cors", body});
+    localStorage.setItem("lh_fb_last", Date.now());
+    form.style.display = "none";
+    document.getElementById("done").style.display = "block";
+  } catch (x) {
+    err.textContent = "Couldn't send. Please check your connection and try again.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Send";
+  }
+});
+</script>
+</body>
+</html>
